@@ -96,11 +96,11 @@ jobs:
           BRANDS: |
             [
               {
-                "name": "euro-office",
-                "company_name": "Euro-Office",
-                "product_name": "Euro-Office",
-                "publisher_name": "Euro-Office",
-                "publisher_url": "https://github.com/Euro-Office/DesktopEditors",
+                "name": "cansion",
+                "company_name": "CansionOffice",
+                "product_name": "CansionOffice",
+                "publisher_name": "CansionOffice",
+                "publisher_url": "https://github.com/pylzw4023/CansionOffice",
                 "branding_dir": ".",
                 "cache_prefix": "",
                 "extra_bake_files": "",
@@ -111,47 +111,18 @@ jobs:
                 "extra_bake_files_linux": "",
                 "extra_targets_linux": "",
                 "sign": false,
-                "updater": true,
-                "updater_test": true,
-                "vars_prefix": "EURO_OFFICE",
+                "updater": false,
+                "updater_test": false,
+                "vars_prefix": "CANSION",
                 "release_repo": "${{ github.repository }}",
                 "xcode_project": "desktop-apps/macos/Euro-Office.xcodeproj",
                 "xcode_scheme": "Euro-Office-arm",
-                "app_bundle": "Euro-Office.app",
-                "package_name": "Euro-Office-DesktopEditors",
-                "bundle_id": "asc.euro-office.Euro-Office",
+                "app_bundle": "CansionOffice.app",
+                "package_name": "CansionOffice",
+                "bundle_id": "asc.cansion.CansionOffice",
                 "app_icon_svg": "",
                 "tab_icon_light_svg": "",
                 "tab_icon_dark_svg": ""
-              },
-              {
-                "name": "nextcloud-office",
-                "company_name": "Nextcloud Office",
-                "product_name": "Nextcloud Office",
-                "publisher_name": "Nextcloud GmbH",
-                "publisher_url": "https://nextcloud.com/",
-                "branding_dir": "./build/brands/nextcloud-office-brand",
-                "cache_prefix": "nextcloud-office-",
-                "extra_bake_files": "./brands/nextcloud-office-brand/brand-desktop.hcl",
-                "expect_assets": true,
-                "image_name": "no-desktop-common",
-                "extra_bake_files_common": "",
-                "extra_targets_common": "",
-                "extra_bake_files_linux": "",
-                "extra_targets_linux": "",
-                "sign": true,
-                "updater": true,
-                "updater_test": false,
-                "vars_prefix": "NEXTCLOUD_OFFICE",
-                "release_repo": "nextcloud-releases/Office-DesktopEditors",
-                "xcode_project": "desktop-apps/macos/Euro-Office.xcodeproj",
-                "xcode_scheme": "Euro-Office-arm",
-                "app_bundle": "Nextcloud Office.app",
-                "package_name": "Nextcloud-Office-DesktopEditors",
-                "bundle_id": "asc.nextcloud-office.Nextcloud-Office",
-                "app_icon_svg": "build/brands/nextcloud-office-brand/svg/app-icon.svg",
-                "tab_icon_light_svg": "build/brands/nextcloud-office-brand/svg/logo-light.svg",
-                "tab_icon_dark_svg": "build/brands/nextcloud-office-brand/svg/logo-dark.svg"
               }
             ]
         run: |
@@ -165,7 +136,7 @@ jobs:
             brands=$(jq -c . <<<"$BRANDS")
           else
             echo "::notice::euro-office only. Add the full-build label and re-run for every brand."
-            brands=$(jq -c '[.[] | select(.name == "euro-office")]' <<<"$BRANDS")
+            brands=$(jq -c '[.[] | select(.name == "cansion")]' <<<"$BRANDS")
           fi
           echo "brands=$brands" >> "$GITHUB_OUTPUT"
           # Brands whose builds get an updater (for the jobs that publish feeds)
@@ -185,7 +156,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           submodules: false
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
+          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN || github.token }}
 
       - name: Compute version
         id: meta
@@ -238,14 +209,8 @@ jobs:
           # The render container's context is the brand repo, not the monorepo,
           # so the multi-GB submodules are pure cost here.
           submodules: false
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
+          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN || github.token }}
 
-      - name: Checkout nextcloud-office-brand repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: Euro-Office/nextcloud-office-brand
-          path: build/brands/nextcloud-office-brand
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
@@ -340,7 +305,7 @@ jobs:
         with:
           path: .
           submodules: recursive
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
+          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN || github.token }}
 
       - name: Record build commits
         shell: bash
@@ -348,12 +313,6 @@ jobs:
           echo "BUILD_COMMITS=DesktopEditors=$(git rev-parse HEAD) $(git submodule foreach --quiet 'echo $name=$(git rev-parse HEAD)' | tr '\n' ' ')" >> "$GITHUB_ENV"
           echo "BUILD_DATE=$(date -u +%F)" >> "$GITHUB_ENV"
 
-      - name: Checkout nextcloud-office-brand repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: Euro-Office/nextcloud-office-brand
-          path: build/brands/nextcloud-office-brand
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
 
       - name: Debug workspace
         run: |
@@ -534,14 +493,8 @@ jobs:
         with:
           path: .
           submodules: recursive
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
+          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN || github.token }}
 
-      - name: Checkout nextcloud-office-brand repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: Euro-Office/nextcloud-office-brand
-          path: build/brands/nextcloud-office-brand
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
 
       - uses: actions/download-artifact@v4
         with:
@@ -731,6 +684,7 @@ jobs:
   # the .deb/.rpm names.
   # ─────────────────────────────────────────────────────────────
   build-linux:
+    if: false
     name: build-linux (${{ matrix.arch }}, ${{ matrix.brand.name }})
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || github.event.repository.private && 'self-hosted' || github.event.pull_request.head.repo.fork && 'ubuntu-26.04' || fromJSON(vars.RUNNER_LARGE || '"ubuntu-26.04"') }}
     needs: [plan, version, build-common, brand-assets, wait-for-core]
@@ -750,14 +704,8 @@ jobs:
         with:
           path: .
           submodules: recursive
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
+          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN || github.token }}
 
-      - name: Checkout nextcloud-office-brand repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: Euro-Office/nextcloud-office-brand
-          path: build/brands/nextcloud-office-brand
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
 
       - uses: actions/download-artifact@v4
         with:
@@ -908,6 +856,7 @@ jobs:
   # just done locally here instead of through the shared brand-assets job).
   # ─────────────────────────────────────────────────────────────
   build-macos:
+    if: false
     name: build-macos (${{ matrix.brand.name }})
     # On the Mac mini release runners: tags, dispatches that ask for it, and
     # PRs labelled macos-self-hosted from this repository's own branches (so
@@ -941,7 +890,7 @@ jobs:
         with:
           path: .
           submodules: recursive
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
+          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN || github.token }}
 
       # The Xcode "Render About text" phase reads these from the environment
       - name: Record build commits
@@ -950,12 +899,6 @@ jobs:
           echo "BUILD_COMMITS=DesktopEditors=$(git rev-parse HEAD) $(git submodule foreach --quiet 'echo $name=$(git rev-parse HEAD)' | tr '\n' ' ')" >> "$GITHUB_ENV"
           echo "BUILD_DATE=$(date -u +%F)" >> "$GITHUB_ENV"
 
-      - name: Checkout nextcloud-office-brand repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: Euro-Office/nextcloud-office-brand
-          path: build/brands/nextcloud-office-brand
-          token: ${{ secrets.EURO_OFFICE_MIRROR_TOKEN }}
 
       - uses: actions/download-artifact@v4
         with:
@@ -1091,7 +1034,7 @@ jobs:
   # cancelled, and abandoned, which a job no runner took ends as, fail.
   ci-result:
     runs-on: ${{ github.event.repository.private && 'self-hosted' || github.event.pull_request.head.repo.fork && 'ubuntu-26.04' || fromJSON(vars.RUNNER_LOW || '"ubuntu-latest"') }}
-    needs: [plan, version, brand-assets, build-common, build-windows, build-linux, build-macos]
+    needs: [plan, version, brand-assets, build-common, build-windows]
     if: always()
     permissions: {}
     steps:
