@@ -37,22 +37,37 @@ FROM ubuntu:24.04 AS notices
             COMPANY_NAME="${COMPANY_NAME}" PRODUCT_NAME="${PRODUCT_NAME}" \
             PRODUCT_VERSION="${PRODUCT_VERSION}" BUILD_NUMBER="${BUILD_NUMBER}" BUILD_COMMITS="${BUILD_COMMITS}"
 
+# CansionOffice: inject the File-menu cloud-save button into the editor
+# pages (script lives at /editors/cansion-cloudsave.js in the package).
+FROM ubuntu:24.04 AS editors-patch
+    ARG BUILD_ROOT
+    COPY --from=sdkjs-desktop ${BUILD_ROOT} /editors/
+    COPY --from=web-apps --exclude=web-apps/apps/*/mobile ${BUILD_ROOT} /editors/
+    COPY build/cansion/cloudsave.js /editors/cansion-cloudsave.js
+    RUN for f in \
+          /editors/web-apps/apps/documenteditor/main/index.html \
+          /editors/web-apps/apps/spreadsheeteditor/main/index.html \
+          /editors/web-apps/apps/presentationeditor/main/index.html \
+          /editors/web-apps/apps/pdfeditor/main/index.html; do \
+          test -f "$f" || { echo "missing editor page: $f"; exit 1; }; \
+          sed -i 's#</body>#<script src="../../../../cansion-cloudsave.js"></script></body>#' "$f"; \
+          grep -q cansion-cloudsave "$f" || { echo "inject failed: $f"; exit 1; }; \
+        done
+
 FROM scratch AS desktop-common
     ARG BUILD_ROOT
 
     COPY --from=notices /notices/ /
 
-    COPY --from=sdkjs-desktop ${BUILD_ROOT} /editors/
-    # Desktop only loads the main editors, never the mobile ones
-    COPY --from=web-apps --exclude=web-apps/apps/*/mobile ${BUILD_ROOT} /editors/
+    COPY --from=editors-patch /editors/ /editors/
 
     COPY --from=desktop-js /app/loginpage/deploy/index.html /index.html
     COPY --from=desktop-js /app/loginpage/deploy/noconnect.html /editors/webext/noconnect.html
 
     COPY desktop-apps/common/converter/* /converter/
     # Cloud providers shown in the "Connect to cloud" dialog.
-    COPY desktop-apps/common/loginpage/providers/nextcloud /providers/nextcloud
-    COPY desktop-apps/common/loginpage/providers/opencloud /providers/opencloud
+    # CansionOffice: only our own cloud (dufs on the VPS).
+    COPY desktop-apps/common/loginpage/providers/cansion /providers/cansion
     COPY desktop-apps/common/templates /converter/templates
 
     COPY desktop-sdk/ChromiumBasedEditors/resources/ /editors/sdkjs/common/Images/
